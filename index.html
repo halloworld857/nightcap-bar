@@ -1,0 +1,2483 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#07070d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>NIGHTCAP · 酒吧微醺破冰黑盒</title>
+  <style>
+    :root {
+      --bg-0: #06060b;
+      --bg-1: #0c0d18;
+      --panel: rgba(16, 18, 32, 0.82);
+      --panel-strong: rgba(18, 20, 36, 0.94);
+      --line: rgba(255, 255, 255, 0.1);
+      --text: #f5f6fb;
+      --muted: rgba(220, 225, 245, 0.62);
+      --cyan: #00e5ff;
+      --magenta: #ff2e88;
+      --amber: #ffb84d;
+      --lime: #a8ff35;
+      --violet: #9d5cff;
+      --crimson: #ff3358;
+      --accent: #00e5ff;
+      --accent-soft: rgba(0, 229, 255, 0.16);
+      --accent-glow: rgba(0, 229, 255, 0.42);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    body[data-scene="ice"] {
+      --accent: #00e5ff;
+      --accent-soft: rgba(0, 229, 255, 0.15);
+      --accent-glow: rgba(0, 229, 255, 0.42);
+    }
+    body[data-scene="friends"] {
+      --accent: #ffb84d;
+      --accent-soft: rgba(255, 184, 77, 0.16);
+      --accent-glow: rgba(255, 184, 77, 0.42);
+    }
+    body[data-scene="date"] {
+      --accent: #ff4fa3;
+      --accent-soft: rgba(255, 79, 163, 0.16);
+      --accent-glow: rgba(255, 79, 163, 0.44);
+    }
+    body[data-scene="wild"] {
+      --accent: #ff3358;
+      --accent-soft: rgba(255, 51, 88, 0.18);
+      --accent-glow: rgba(255, 51, 88, 0.48);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-0);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "SF Pro Display", "Microsoft YaHei", sans-serif;
+    }
+
+    /* Ambient Speakeasy Neon Background */
+    .bg-aurora {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 18% 12%, var(--accent-soft), transparent 44%),
+        radial-gradient(circle at 86% 78%, rgba(157, 92, 255, 0.13), transparent 48%),
+        radial-gradient(circle at 50% 100%, rgba(255, 46, 136, 0.1), transparent 50%),
+        linear-gradient(180deg, #07070f 0%, #0b0c18 52%, #06060b 100%);
+      transition: background 0.5s ease;
+    }
+
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.22;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 32px 32px;
+      mask-image: radial-gradient(circle at 50% 45%, #000 30%, transparent 90%);
+      -webkit-mask-image: radial-gradient(circle at 50% 45%, #000 30%, transparent 90%);
+    }
+
+    /* App Shell */
+    .app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+    }
+
+    /* Top Header */
+    .top-header {
+      flex-shrink: 0;
+      padding: 12px 14px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      background: linear-gradient(180deg, rgba(6, 6, 11, 0.92) 70%, rgba(6, 6, 11, 0));
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent), 0 0 24px var(--accent-glow);
+      animation: pulseDot 2.2s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.72; }
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      background: linear-gradient(90deg, #fff 10%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      padding: 2px 6px;
+      border-radius: 99px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip-toggle {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .chip-toggle:active {
+      transform: scale(0.95);
+    }
+
+    .chip-toggle.is-soft {
+      border-color: rgba(168, 255, 53, 0.45);
+      background: rgba(168, 255, 53, 0.12);
+      color: #d7ff9e;
+    }
+
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* Scene Pills */
+    .scene-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .scene-pill {
+      height: 30px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.22s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      white-space: nowrap;
+    }
+
+    .scene-pill.is-active {
+      color: #fff;
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 14px -2px var(--accent-glow), inset 0 0 10px var(--accent-soft);
+    }
+
+    /* Main Stage Area */
+    .stage-wrap {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .mode-view {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      padding: 6px 14px 10px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .mode-view.is-active {
+      display: flex;
+      animation: viewFade 0.24s ease;
+    }
+
+    @keyframes viewFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Shared sub-toolbar */
+    .sub-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-shrink: 0;
+    }
+
+    .mode-heading {
+      font-size: 13px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.9);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mode-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+    }
+
+    .seg-group {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--line);
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .seg-btn.is-active {
+      background: var(--accent);
+      color: #06060b;
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    /* ================= MODE 1: FINGER ROULETTE ================= */
+    #view-roulette {
+      overflow: hidden;
+    }
+
+    .roulette-arena {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.03) 0%, rgba(8, 9, 18, 0.92) 72%);
+      overflow: hidden;
+      touch-action: none;
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.7), 0 0 24px rgba(0, 0, 0, 0.35);
+    }
+
+    #roulette-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .roulette-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      transition: opacity 0.25s ease;
+    }
+
+    .roulette-overlay.is-hidden {
+      opacity: 0;
+    }
+
+    .roulette-ring-demo {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      border: 2px dashed var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      margin-bottom: 14px;
+      box-shadow: 0 0 26px var(--accent-soft), inset 0 0 20px var(--accent-soft);
+      animation: slowSpin 14s linear infinite;
+    }
+
+    @keyframes slowSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .roulette-prompt-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .roulette-prompt-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.55;
+      max-width: 260px;
+    }
+
+    .roulette-status {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(8, 10, 20, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.88);
+      pointer-events: none;
+      backdrop-filter: blur(8px);
+      white-space: nowrap;
+    }
+
+    .roulette-footer {
+      flex-shrink: 0;
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ghost-btn {
+      height: 36px;
+      padding: 0 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      background: rgba(255, 255, 255, 0.05);
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .ghost-btn:active { transform: scale(0.96); }
+
+    .primary-btn {
+      height: 44px;
+      padding: 0 18px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), #9d5cff);
+      color: #06060b;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 8px 24px -4px var(--accent-glow);
+      transition: transform 0.15s ease, filter 0.2s ease;
+    }
+
+    .primary-btn:active { transform: scale(0.97); }
+
+    /* Roulette Task Drawer */
+    .result-sheet {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      border-radius: 18px;
+      padding: 14px 16px;
+      background: rgba(11, 13, 25, 0.94);
+      border: 1px solid var(--accent);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.72), 0 0 24px var(--accent-soft);
+      backdrop-filter: blur(14px);
+      transform: translateY(130%);
+      opacity: 0;
+      transition: all 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 6;
+    }
+
+    .result-sheet.is-open {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .sheet-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sheet-text {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.48;
+      color: #fff;
+      margin-bottom: 12px;
+    }
+
+    .sheet-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .sheet-actions button {
+      flex: 1;
+      height: 36px;
+      font-size: 12.5px;
+    }
+
+    /* ================= MODE 2: POISON COCKTAIL ================= */
+    .poison-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .stat-card {
+      padding: 8px 10px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid var(--line);
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 16px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+    }
+
+    .stat-val.danger { color: var(--crimson); }
+    .stat-val.accent { color: var(--accent); }
+
+    .stat-lbl {
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .cocktail-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: 9px;
+      margin-bottom: 10px;
+    }
+
+    .cup-btn {
+      position: relative;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.02));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.16s ease, border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .cup-btn:active:not(:disabled) {
+      transform: scale(0.93);
+    }
+
+    .cup-btn:disabled {
+      cursor: default;
+    }
+
+    .cup-svg {
+      width: 38px;
+      height: 44px;
+      filter: drop-shadow(0 0 10px var(--cup-glow, rgba(0, 229, 255, 0.35)));
+      transition: transform 0.28s ease, opacity 0.28s ease;
+    }
+
+    .cup-name {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: rgba(235, 240, 255, 0.78);
+    }
+
+    .cup-btn.is-safe {
+      border-color: rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .cup-btn.is-safe .cup-svg {
+      opacity: 0.22;
+      transform: scale(0.84) translateY(3px);
+      filter: none;
+    }
+
+    .cup-btn.is-safe .cup-name {
+      color: rgba(255, 255, 255, 0.34);
+    }
+
+    .cup-btn.is-special {
+      border-color: var(--amber);
+      background: rgba(255, 184, 77, 0.14);
+      box-shadow: 0 0 18px rgba(255, 184, 77, 0.28);
+    }
+
+    .cup-btn.is-poison {
+      border-color: var(--crimson);
+      background: rgba(255, 51, 88, 0.24);
+      box-shadow: 0 0 28px rgba(255, 51, 88, 0.55);
+      animation: shakeHard 0.42s ease;
+    }
+
+    @keyframes shakeHard {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px) rotate(-3deg); }
+      40% { transform: translateX(6px) rotate(3deg); }
+      60% { transform: translateX(-4px) rotate(-2deg); }
+      80% { transform: translateX(4px) rotate(2deg); }
+    }
+
+    .poison-banner {
+      flex-shrink: 0;
+      min-height: 54px;
+      border-radius: 14px;
+      padding: 10px 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .poison-msg {
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.45;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    /* ================= MODE 3: TIME BOMB ================= */
+    .bomb-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 4px;
+    }
+
+    .bomb-topic-card {
+      width: 100%;
+      border-radius: 18px;
+      padding: 14px 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bomb-topic-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .bomb-topic-text {
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.42;
+      color: #fff;
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bomb-core-wrap {
+      position: relative;
+      width: 186px;
+      height: 186px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .bomb-aura {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--bomb-color, var(--cyan)) 0%, transparent 68%);
+      opacity: 0.25;
+      transform: scale(1);
+      transition: background 0.3s ease;
+    }
+
+    .bomb-core-wrap.is-running .bomb-aura {
+      animation: bombPulse var(--beat, 0.9s) ease-in-out infinite;
+    }
+
+    @keyframes bombPulse {
+      0%, 100% { transform: scale(0.9); opacity: 0.22; }
+      50% { transform: scale(1.18); opacity: 0.56; }
+    }
+
+    .bomb-orb {
+      position: relative;
+      width: 136px;
+      height: 136px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 34% 30%, #2a2f4d 0%, #101222 62%, #070811 100%);
+      border: 2px solid var(--bomb-color, var(--cyan));
+      box-shadow: 0 0 28px -4px var(--bomb-color, var(--cyan)), inset 0 0 22px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, border-color 0.25s ease;
+    }
+
+    .bomb-core-wrap:active .bomb-orb {
+      transform: scale(0.93);
+    }
+
+    .bomb-icon {
+      font-size: 38px;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .bomb-state-label {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--bomb-color, var(--cyan));
+    }
+
+    .bomb-pass-count {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bomb-controls {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bomb-main-btn {
+      width: 100%;
+      height: 52px;
+      font-size: 16px;
+      border-radius: 16px;
+    }
+
+    .bomb-sub-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .bomb-sub-row button {
+      flex: 1;
+    }
+
+    /* ================= MODE 4: MOST LIKELY ================= */
+    .likely-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .likely-card-wrap {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .likely-card {
+      width: 100%;
+      height: 100%;
+      max-height: 360px;
+      border-radius: 24px;
+      padding: 22px 20px;
+      background:
+        radial-gradient(circle at 85% 15%, var(--accent-soft), transparent 52%),
+        linear-gradient(160deg, rgba(24, 27, 48, 0.96), rgba(11, 13, 24, 0.98));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--accent-soft);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .likely-card.is-flipping {
+      transform: scale(0.95) rotate(-1.5deg);
+      opacity: 0.55;
+    }
+
+    .likely-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+    }
+
+    .likely-question {
+      font-size: 23px;
+      font-weight: 800;
+      line-height: 1.44;
+      color: #fff;
+      text-align: center;
+      padding: 10px 4px;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .likely-tip {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      padding-top: 10px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.1);
+    }
+
+    .likely-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .likely-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Countdown Fullscreen Overlay */
+    .countdown-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(5, 5, 11, 0.9);
+      backdrop-filter: blur(10px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .countdown-layer.is-open {
+      display: flex;
+    }
+
+    .countdown-num {
+      font-size: 108px;
+      font-weight: 900;
+      line-height: 1;
+      color: var(--accent);
+      text-shadow: 0 0 40px var(--accent-glow);
+      animation: popBeat 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes popBeat {
+      0% { transform: scale(0.45); opacity: 0; }
+      65% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .countdown-sub {
+      margin-top: 18px;
+      font-size: 16px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    /* Generic Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(4, 4, 10, 0.82);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 360px;
+      border-radius: 22px;
+      padding: 22px 20px;
+      background: linear-gradient(165deg, #16182c, #0c0d19);
+      border: 1px solid var(--accent);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), 0 0 32px var(--accent-soft);
+      text-align: center;
+      animation: modalIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes modalIn {
+      from { transform: scale(0.88) translateY(14px); opacity: 0; }
+      to { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .modal-icon {
+      font-size: 46px;
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 900;
+      margin-bottom: 8px;
+      color: #fff;
+    }
+
+    .modal-body {
+      font-size: 14.5px;
+      line-height: 1.58;
+      color: rgba(235, 240, 255, 0.86);
+      margin-bottom: 16px;
+    }
+
+    .modal-penalty {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    /* Bottom Navigation Bar */
+    .tab-bar {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      padding: 8px 10px 10px;
+      background: rgba(8, 9, 17, 0.94);
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(14px);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 14px;
+      padding: 7px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-icon {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .tab-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .tab-btn.is-active {
+      color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    /* Flash Overlay for Boom / Poison */
+    .screen-flash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+      opacity: 0;
+      background: radial-gradient(circle, rgba(255, 51, 88, 0.72), rgba(255, 46, 136, 0.3));
+    }
+
+    .screen-flash.is-flashing {
+      animation: flashBoom 0.55s ease-out;
+    }
+
+    @keyframes flashBoom {
+      0% { opacity: 0.95; }
+      100% { opacity: 0; }
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(var(--safe-top) + 108px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 70;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(10, 12, 24, 0.94);
+      border: 1px solid var(--accent);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.24s ease;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+    }
+
+    .toast.is-show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body data-scene="ice">
+  <div class="bg-aurora"></div>
+  <div class="bg-grid"></div>
+  <div class="screen-flash" id="screen-flash"></div>
+  <div class="toast" id="toast"></div>
+
+  <div class="app">
+    <!-- Global Header -->
+    <header class="top-header">
+      <div class="header-row">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <span class="brand-title">NIGHTCAP</span>
+          <span class="brand-sub">破冰黑盒</span>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="chip-toggle" id="btn-alcohol-toggle" title="切换酒精/无酒精惩罚">
+            <span id="alcohol-icon">🍸</span>
+            <span id="alcohol-label">微醺酒精局</span>
+          </button>
+          <button type="button" class="icon-btn" id="btn-sound-toggle" title="音效开关" aria-label="音效开关">🔊</button>
+        </div>
+      </div>
+
+      <div class="scene-bar" role="tablist" aria-label="酒局气氛档位">
+        <button type="button" class="scene-pill is-active" data-scene="ice">🧊 破冰初见</button>
+        <button type="button" class="scene-pill" data-scene="friends">🥂 微醺好友</button>
+        <button type="button" class="scene-pill" data-scene="date">💋 暧昧升温</button>
+        <button type="button" class="scene-pill" data-scene="wild">🔥 深夜放飞</button>
+      </div>
+    </header>
+
+    <!-- Stage Views -->
+    <main class="stage-wrap">
+      <!-- MODE 1: MULTI-TOUCH NEON FINGER ROULETTE -->
+      <section class="mode-view is-active" id="view-roulette">
+        <div class="sub-bar">
+          <div class="mode-heading">指尖霓虹轮盘 <span class="mode-badge" id="roulette-mode-badge">锁 1 人</span></div>
+          <div class="seg-group">
+            <button type="button" class="seg-btn is-active" data-picks="1">单人锁定</button>
+            <button type="button" class="seg-btn" data-picks="2">双人配对</button>
+          </div>
+        </div>
+
+        <div class="roulette-arena" id="roulette-arena">
+          <canvas id="roulette-canvas"></canvas>
+          <div class="roulette-status" id="roulette-status">请 2 人以上同时把手指按在屏幕上</div>
+          <div class="roulette-overlay" id="roulette-overlay">
+            <div class="roulette-ring-demo">✦</div>
+            <div class="roulette-prompt-title">手机平放桌面 · 全员按屏</div>
+            <div class="roulette-prompt-sub">每人伸出一根手指按住不松开<br />3 秒后霓虹激光锁定天选之人并派发任务</div>
+          </div>
+
+          <div class="result-sheet" id="roulette-sheet">
+            <div class="sheet-kicker">
+              <span id="sheet-kicker-text">✦ 霓虹锁定 · 破冰任务</span>
+              <span id="sheet-scene-tag">🧊 破冰初见</span>
+            </div>
+            <div class="sheet-text" id="sheet-task-text">任务加载中...</div>
+            <div class="sheet-actions">
+              <button type="button" class="ghost-btn" id="btn-sheet-swap">换一个任务 ↻</button>
+              <button type="button" class="primary-btn" id="btn-sheet-close">再来一轮</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="roulette-footer">
+          <button type="button" class="ghost-btn" id="btn-roulette-demo">⚡ 模拟 4 人演示</button>
+          <button type="button" class="ghost-btn" id="btn-roulette-reset">清空重来</button>
+        </div>
+      </section>
+
+      <!-- MODE 2: POISON COCKTAIL MINESWEEPER -->
+      <section class="mode-view" id="view-poison">
+        <div class="sub-bar">
+          <div class="mode-heading">荧光毒酒扫雷 <span class="mode-badge" id="poison-round-badge">12 杯特调</span></div>
+          <div class="seg-group">
+            <button type="button" class="seg-btn is-active" data-poisons="1">1 杯毒酒</button>
+            <button type="button" class="seg-btn" data-poisons="2">2 杯刺激</button>
+            <button type="button" class="seg-btn" data-poisons="3">3 杯地狱</button>
+          </div>
+        </div>
+
+        <div class="poison-stats">
+          <div class="stat-card">
+            <div class="stat-val accent" id="poison-left-cups">12</div>
+            <div class="stat-lbl">桌面剩余酒杯</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val danger" id="poison-risk-rate">8%</div>
+            <div class="stat-lbl">下一杯中招率</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" id="poison-direction">顺时针 ↻</div>
+            <div class="stat-lbl">当前轮转方向</div>
+          </div>
+        </div>
+
+        <div class="cocktail-grid" id="cocktail-grid"></div>
+
+        <div class="poison-banner">
+          <div class="poison-msg" id="poison-msg">轮流点开一杯特调，内藏毒酒与功能彩蛋，中招者接受惩罚！</div>
+          <button type="button" class="ghost-btn" id="btn-poison-restart" style="flex-shrink:0;">新开一局</button>
+        </div>
+      </section>
+
+      <!-- MODE 3: NEON TIME BOMB -->
+      <section class="mode-view" id="view-bomb">
+        <div class="sub-bar">
+          <div class="mode-heading">霓虹定时炸弹 <span class="mode-badge">隐藏倒计时</span></div>
+          <div class="seg-group">
+            <button type="button" class="seg-btn is-active" data-fuse="normal">标准 15-35s</button>
+            <button type="button" class="seg-btn" data-fuse="fast">极速 10-20s</button>
+          </div>
+        </div>
+
+        <div class="bomb-stage">
+          <div class="bomb-topic-card">
+            <div class="bomb-topic-kicker" id="bomb-kicker">✦ 3 秒快答传手机</div>
+            <div class="bomb-topic-text" id="bomb-topic-text">点击下方引爆炸弹，快速说出答案并把手机传给下一个人！</div>
+          </div>
+
+          <div class="bomb-core-wrap" id="bomb-core-wrap">
+            <div class="bomb-aura"></div>
+            <div class="bomb-orb">
+              <div class="bomb-icon" id="bomb-icon">💣</div>
+              <div class="bomb-state-label" id="bomb-state-label">准备点火</div>
+              <div class="bomb-pass-count" id="bomb-pass-count">已接力 0 次</div>
+            </div>
+          </div>
+
+          <div class="bomb-controls">
+            <button type="button" class="primary-btn bomb-main-btn" id="btn-bomb-action">点燃引信 · 开始传炸弹 ⚡</button>
+            <div class="bomb-sub-row">
+              <button type="button" class="ghost-btn" id="btn-bomb-next-topic">换个题目 ↻</button>
+              <button type="button" class="ghost-btn" id="btn-bomb-stop">中止重置</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MODE 4: MOST LIKELY TO -->
+      <section class="mode-view" id="view-likely">
+        <div class="sub-bar">
+          <div class="mode-heading">暗夜指认 · 谁最有可能 <span class="mode-badge" id="likely-counter">1 / 20</span></div>
+          <button type="button" class="ghost-btn" id="btn-likely-revenge" style="height:28px;padding:0 10px;font-size:11px;">⚡ 票王反杀卡</button>
+        </div>
+
+        <div class="likely-stage">
+          <div class="likely-card-wrap">
+            <div class="likely-card" id="likely-card">
+              <div class="likely-card-top">
+                <span id="likely-scene-label">🧊 破冰初见</span>
+                <span>MOST LIKELY TO</span>
+              </div>
+              <div class="likely-question" id="likely-question">在座谁最有可能第一次来酒吧就和调酒师聊成老熟人？</div>
+              <div class="likely-tip" id="likely-tip">倒数 3 秒，全桌同时指向那个人 · 票数最多者接受惩罚</div>
+            </div>
+          </div>
+
+          <div class="likely-actions">
+            <button type="button" class="primary-btn" id="btn-likely-countdown" style="width:100%;height:48px;">👉 3-2-1 全桌同步指人</button>
+            <div class="likely-btn-row">
+              <button type="button" class="ghost-btn" id="btn-likely-next" style="height:42px;">下一张问题卡 ✦</button>
+              <button type="button" class="ghost-btn" id="btn-likely-penalty" style="height:42px;">抽票王惩罚 🍸</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="tab-bar" aria-label="玩法切换">
+      <button type="button" class="tab-btn is-active" data-tab="roulette">
+        <span class="tab-icon">🎯</span>
+        <span class="tab-label">指尖轮盘</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="poison">
+        <span class="tab-icon">🍸</span>
+        <span class="tab-label">荧光毒酒</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="bomb">
+        <span class="tab-icon">💣</span>
+        <span class="tab-label">霓虹炸弹</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="likely">
+        <span class="tab-icon">👉</span>
+        <span class="tab-label">谁最可能</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 3-2-1 Countdown Overlay -->
+  <div class="countdown-layer" id="countdown-layer">
+    <div class="countdown-num" id="countdown-num">3</div>
+    <div class="countdown-sub" id="countdown-sub">别偷看别人，准备伸手指向同一个人！</div>
+  </div>
+
+  <!-- Universal Result Modal -->
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-icon" id="modal-icon">💥</div>
+      <div class="modal-title" id="modal-title">中招啦！</div>
+      <div class="modal-body" id="modal-body">说明文案</div>
+      <div class="modal-penalty" id="modal-penalty">惩罚内容</div>
+      <button type="button" class="primary-btn" id="btn-modal-ok" style="width:100%;">收到，继续下一局 ✦</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. GLOBAL STATE & SCENE CONTENT POOLS
+    // =========================================================================
+    let currentScene = "ice"; // ice | friends | date | wild
+    let alcoholMode = true;   // true = 酒精局, false = 无酒精社交局
+    let soundEnabled = true;
+    let currentTab = "roulette";
+
+    const SCENE_META = {
+      ice:     { label: "🧊 破冰初见", accent: "#00e5ff" },
+      friends: { label: "🥂 微醺好友", accent: "#ffb84d" },
+      date:    { label: "💋 暧昧升温", accent: "#ff4fa3" },
+      wild:    { label: "🔥 深夜放飞", accent: "#ff3358" }
+    };
+
+    function drinkText(alc, soft) {
+      return alcoholMode ? alc : soft;
+    }
+
+    // Finger Roulette Tasks (1-person & 2-person per scene)
+    const ROULETTE_TASKS = {
+      ice: {
+        single: [
+          () => `用 3 个关键词安利一下自己，再${drinkText("优雅喝一小口", "和左边的人碰杯喝口饮料")}。`,
+          () => `分享你手机里最近买过最值的一件东西，大家觉得不值就${drinkText("喝一口", "做个鬼脸")}！`,
+          () => `说出你对右边这位朋友的「第一印象」，如果对方点头认可，${drinkText("对方喝一口，否则你喝", "击掌庆祝")}。`,
+          () => `快速报出你最拿手的一道菜或最爱的一家夜宵店，说完${drinkText("带头干一口", "请全桌夸你一句")}。`,
+          () => `打开手机音乐软件，说出你「最近循环最多」的一首歌，不方便公开就${drinkText("自罚半杯", "唱两句副歌")}。`,
+          () => `说出你今年最开心的一个瞬间，听完大家一起${drinkText("碰杯抿一口", "鼓掌干一杯饮料")}！`
+        ],
+        pair: [
+          () => `天选搭档！两位先互相说一句真诚的夸奖，然后${drinkText("交杯或碰杯各喝一口", "比个合照手势碰杯")}！`,
+          () => `默契快问：倒数 3 秒同时说出「火锅必点的一道菜」，说一样${drinkText("全场陪喝", "击掌封神")}，不一样${drinkText("俩人各喝一口", "互夸对方 5 秒")}！`,
+          () => `两位分别猜一下对方的星座（每人 2 次机会），猜对${drinkText("对方喝", "免罚")}，全猜错${drinkText("俩人一起喝一口", "一起做个干杯手势")}。`,
+          () => `你们俩成为本轮酒局搭子：接下来 5 分钟内，只要其中一人${drinkText("举杯喝酒", "喝饮料")}，另一人必须同步陪喝！`
+        ]
+      },
+      friends: {
+        single: [
+          () => `坦白局：说出你今年干过最离谱的一次消费，或者${drinkText("干掉半杯", "当场表演一个痛心疾首表情")}。`,
+          () => `把手机相册翻到「倒数第 8 张」给左边的人看 3 秒并解释背景，不敢看就${drinkText("喝一大口", "自拍一张丑照发群里")}！`,
+          () => `给在座的某个人起一个「今晚专属酒吧花名」，全场投票通过就${drinkText("他喝一口，没过你喝", "他必须用这花名自称 3 轮")}。`,
+          () => `模仿在座任意一位朋友发微信/说话的口头禅，大家猜对是谁则${drinkText("本人喝一口", "本人鼓掌")}，猜错${drinkText("你自罚一口", "你再演一个")}！`,
+          () => `说出你微信置顶里除了工作群之外的第一个人是谁，跳过请${drinkText("痛快喝半杯", "给右边的人发个 1 元夸夸红包")}。`
+        ],
+        pair: [
+          () => `互相给对方打一个「今晚穿搭颜值分」（满分 10 分），分数低的那位${drinkText("喝一口并听对方夸 10 秒", "接受对方 10 秒彩虹屁")}！`,
+          () => `限时 10 秒石头剪刀布三局两胜，输的人${drinkText("喝半杯", "学猫叫一声")}，平局则俩人一起！`,
+          () => `由左侧玩家提一个犀利问题，右侧玩家必须 3 秒内直球回答，犹豫就${drinkText("喝一口", "做 5 秒深情对视")}！`,
+          () => `两位现在互换座位 10 分钟，并先${drinkText("碰杯喝一口庆祝乔迁", "击掌庆祝换位")}！`
+        ]
+      },
+      date: {
+        single: [
+          () => `看着你最想看的那个人，说出你觉得 TA 今晚最好看的一个细节，然后${drinkText("一起碰杯喝一口", "微笑碰杯")}。`,
+          () => `坦白一个小秘密：你最容易对什么样的小动作心动？说完${drinkText("抿一口酒", "喝一口饮料")}。`,
+          () => `如果你现在可以给今晚的氛围打分并点一首歌，你会点哪首？说出来并${drinkText("邀一位朋友共饮一口", "邀旁边的人碰杯")}。`,
+          () => `说出你理想中最浪漫的一次约会场景，跳过就${drinkText("乖乖喝半杯", "接受右边的人一个眼神杀")}。`,
+          () => `用一句话形容你现在微醺/此刻的心情，要带一点诗意，说完${drinkText("优雅喝一口", "向全场举杯")}。`
+        ],
+        pair: [
+          () => `心跳挑战：两位深情对视 8 秒不许笑场！谁先笑或移开视线，谁就${drinkText("喝一口", "夸对方三句不重样")}。`,
+          () => `猜心思：两位倒数 3 秒同时比划「你觉得对方更偏主动还是被动（左主动 / 右被动）」，猜中对方心意就${drinkText("甜蜜碰杯", "击掌加分")}！`,
+          () => `给对方取一个今晚限定的专属昵称，并轻声叫一遍，然后${drinkText("碰杯喝一口", "碰杯喝口特调")}。`,
+          () => `手掌轻轻贴一下比比谁的手更暖，手偏凉的那位${drinkText("喝一口暖暖身子", "被另一位夸一句暖心话")}。`
+        ]
+      },
+      wild: {
+        single: [
+          () => `全场焦点！立刻选一项：说出你做过最大胆的一次深夜决定，或者直接${drinkText("炫半杯", "大声夸自己 15 秒不能卡壳")}！`,
+          () => `「酒局指挥官」：这一轮你拥有绝对权力，立刻指定在座任意两个人${drinkText("碰杯喝一口", "互相夸对方 3 个优点")}！`,
+          () => `真心话暴击：在座各位里，如果只能选一个人陪你荒岛求生，你选谁、为什么？答不出就${drinkText("自罚一杯", "站起来绕桌走一圈")}！`,
+          () => `打开手机备忘录，念出最近写下的任意一句话（不能选密码），不敢念就${drinkText("干半杯", "用播音腔念一段菜单")}！`,
+          () => `说出你喝醉后干过最社死的一件事，如果全场公认不够社死，${drinkText("补喝一口", "现场表演一个醉酒表情")}！`
+        ],
+        pair: [
+          () => `双人飙戏：用最深情的台词互相对着说一句「其实我早就注意你了」，谁先笑场谁${drinkText("喝一大口", "站起来鞠躬认输")}！`,
+          () => `超级加倍：两位各自指定全场另外 1 个人，4 个人一起${drinkText("碰杯干一口", "来个同步干杯 Pose")}！`,
+          () => `默契大考：倒数 3 秒同时说出一个「现在最想去的城市」，不同就${drinkText("两位各喝一口", "互相用方言夸对方一句")}！`,
+          () => `由在座其他人一起给你们俩起一个「今晚酒局限定组合名」，接受称号并${drinkText("痛快碰杯喝一口", "摆个出道手势")}！`
+        ]
+      }
+    };
+
+    // Bomb Prompts (Fast 3-second answers)
+    const BOMB_TOPICS = {
+      ice: [
+        "说一样你冰箱里常年必备的东西",
+        "说一个你去过或者超想去的旅行地",
+        "说一种你绝对不吃的食物",
+        "说一部你二刷过的电影或剧",
+        "说一个周末最喜欢的消遣方式",
+        "说一种好喝的酒或饮品名字",
+        "说一个熬夜时最常干的事",
+        "说一个你觉得很加分的社交细节",
+        "说一家你吃过最好吃的夜宵/美食",
+        "说一个能瞬间让你心情变好的小事",
+        "说一个手机里使用时长最高的 App",
+        "说一个你小时候的梦想职业"
+      ],
+      friends: [
+        "说一个打工人最常说的谎话",
+        "说一个让人瞬间下头的恋爱行为",
+        "说一件你买完就吃灰的东西",
+        "说一个发微信时最烦收到的回复",
+        "说一个喝醉后最容易干的蠢事",
+        "说一个周一早上最想请假的理由",
+        "说一个在座某人的鲜明特点",
+        "说一个让你忍不住熬夜刷手机的借口",
+        "说一样去 KTV 必点或绝不点的歌",
+        "说一个朋友圈里最容易让你翻白眼的内容",
+        "说一个你曾经立过但秒倒的 Flag",
+        "说一个你觉得“纯属智商税”的东西"
+      ],
+      date: [
+        "说一个最容易让你心动的瞬间",
+        "说一个约会绝不能踩的雷区",
+        "说一句你觉得很撩但又不油腻的话",
+        "说一个最适合微醺约会的地点",
+        "说一个异性身上最吸引你的小细节",
+        "说一种代表暧昧期心情的颜色或天气",
+        "说一个你觉得很浪漫的深夜活动",
+        "说一个能看出来对方喜欢你的信号",
+        "说一首适合在酒吧牵手听的歌",
+        "说一个你最喜欢的称呼方式",
+        "说一件情侣之间超甜的小事",
+        "说一个你会给喜欢的人准备的小惊喜"
+      ],
+      wild: [
+        "说一个你这辈子干过最叛逆的事",
+        "说一个如果明天不用上班你现在就想干的事",
+        "说一个让你当场社死到抠出三室一厅的瞬间",
+        "说一个你绝对不会让爸妈知道的秘密",
+        "说一个如果中了 1000 万第一件疯狂消费的事",
+        "说一个你曾偷偷暗恋过的人的特征",
+        "说一个你发过最想撤回但已经超时的消息",
+        "说一个你喝多之后会暴露的真实性格",
+        "说一个你最想对前任/前老板说的一句话",
+        "说一个你觉得全场最能喝/最能装的人",
+        "说一个今晚结束前最想完成的小愿望",
+        "说一个你手机里最不能借给别人翻的 App"
+      ]
+    };
+
+    // Most Likely To Questions
+    const MOST_LIKELY = {
+      ice: [
+        "在座谁最有可能第一次来这家酒吧，就已经和调酒师聊成老熟人？",
+        "在座谁最有可能看起来很高冷，其实私下是表情包大户？",
+        "在座谁最有可能说走就走，今晚订机票明天去海边？",
+        "在座谁最有可能点菜最会点，跟着 TA 绝对不踩雷？",
+        "在座谁最有可能深夜 2 点还在回消息，但上午 11 点找不到人？",
+        "在座谁最有可能养一只特别可爱的猫或狗，并且每天狂晒 100 张图？",
+        "在座谁最有可能在旅行中负责做完美攻略、带所有人不迷路？",
+        "在座谁最有可能唱歌深藏不露，一开嗓直接镇住全场？",
+        "在座谁最有可能其实心里已经默默给今晚的氛围打了 99 分？",
+        "在座谁最有可能出门永远带着最全的充电宝、纸巾和解酒小零食？"
+      ],
+      friends: [
+        "在座谁最有可能嘴上说“今晚只喝一杯”，结果最后喊着“再开一瓶”？",
+        "在座谁最有可能喝醉后突然掏出手机给老板或客户发小作文？",
+        "在座谁最有可能明天一觉睡到下午两点，完全忘记昨晚说了啥？",
+        "在座谁最有可能表面淡定如老狗，其实手机备忘录里写满吐槽？",
+        "在座谁最有可能双十一买了一堆东西，拆快递时完全不记得自己买过？",
+        "在座谁最有可能在聚会合影里永远找到最显脸小的黄金站位？",
+        "在座谁最有可能嘴上说要早睡养生，结果凌晨 3 点在群里发美食图？",
+        "在座谁最有可能是最容易被朋友一句“来不来”直接叫出门的局王？",
+        "在座谁最有可能谈恋爱前后反差最大、秒变恋爱脑？",
+        "在座谁最有可能在群里潜水一周，但一聊八卦 0.5 秒内现身？"
+      ],
+      date: [
+        "在座谁最有可能看起来很乖，其实撩起人来段位最高？",
+        "在座谁最有可能陷入暧昧期时，反复琢磨对方一句“晚安”琢磨半小时？",
+        "在座谁最有可能嘴上说着“我超理性”，结果一眼心动就直接上头？",
+        "在座谁最有可能最擅长制造不经意的浪漫和小惊喜？",
+        "在座谁最有可能吃醋时死不承认，但表情早就全写脸上了？",
+        "在座谁最有可能在微醺的时候眼神变得特别会放电？",
+        "在座谁最有可能对喜欢的人超级双标、极其护短？",
+        "在座谁最有可能半夜听到一首情歌就突然想找某个人聊天？",
+        "在座谁最有可能最先忍不住主动约下一次见面？",
+        "在座谁最有可能记性好到连对方随口提过的小喜好都悄悄记下？"
+      ],
+      wild: [
+        "在座谁最有可能喝到兴头上突然拉着陌生桌的人一起干杯？",
+        "在座谁最有可能看起来酒量一般，其实深藏不露是全场千杯不醉？",
+        "在座谁最有可能喝完酒后开启「无限夸夸模式」，逢人就说我超爱你？",
+        "在座谁最有可能今晚散场后提议“走，去吃顿凌晨三点的烧烤”？",
+        "在座谁最有可能一玩真心话大冒险就疯狂拱火、看热闹不嫌事大？",
+        "在座谁最有可能手机相册里藏着全桌人最想看（也最社死）的黑历史？",
+        "在座谁最有可能在 KTV 或酒吧直接抢麦成为全场气氛担当？",
+        "在座谁最有可能嘴硬说自己“绝对没醉”，下一秒把水杯递给调酒师续杯？",
+        "在座谁最有可能在今晚结束前突然爆出一个惊呆全场的秘密？",
+        "在座谁最有可能明天早上醒来看到昨晚的转账/聊天记录瞳孔地震？"
+      ]
+    };
+
+    // Counter-attack cards for Most Likely winner
+    const REVENGE_CARDS = [
+      () => `⚡ 精准反杀：指定刚才「指你最快」的那个人，${drinkText("陪你一起喝一口", "当场真诚夸你 3 句话")}！`,
+      () => `⚡ 甩锅大师：你可以把本次惩罚${drinkText("分一半", "完整转移")}给坐在你正对面的人！`,
+      () => `⚡ 真心话追击：指定刚才指你的任意一人，必须现场回答「为什么指我」，理由不够充分就${drinkText("TA 自罚一口", "TA 向你鞠躬道歉")}！`,
+      () => `⚡ 全场连坐：你先${drinkText("喝一口", "喝口饮料")}，然后刚才指了你的人全部举杯陪你喝一口！`,
+      () => `⚡ 免死护盾：恭喜抽到神卡！本轮免除一切惩罚，并由你指定全场任意一人${drinkText("替你喝一口", "为你点一首歌/夸你一句")}！`,
+      () => `⚡ 终极反转：刚才「没有指你」的人安全，最后一个放下手指的人${drinkText("和你碰杯一起喝", "替你完成惩罚")}！`
+    ];
+
+    // Universal Punishments (Poison / Bomb / Likely Winner)
+    function getRandomPenalty(context) {
+      const alcPools = {
+        ice: [
+          "轻喝一口，再向大家安利一件你最近超喜欢的小事！",
+          "优雅抿一口酒，并指定右边一位朋友和你碰杯！",
+          "喝一口，用 3 个词形容你对今晚酒局的第一印象！",
+          "喝一小口，并给全场最晚举杯的人一个微笑！"
+        ],
+        friends: [
+          "痛快喝半杯！或者说出你微信最近一次撤回的消息写了啥！",
+          "喝一大口，并指定在座一人陪你一起喝一口！",
+          "自罚半杯，再给左边的人起一个今晚专属外号！",
+          "喝一口，并诚实回答右边朋友提出的任意一个问题！"
+        ],
+        date: [
+          "微醺喝一口，再对你最想看的那个人说一句真心夸奖！",
+          "喝一口酒，并与你选中的一位朋友对视 5 秒不许笑！",
+          "优雅喝半杯，或者说出你此刻脑海里想到的第一首歌！",
+          "和离你最近的人碰杯喝一口，顺便夸夸 TA 今晚的穿搭！"
+        ],
+        wild: [
+          "全场欢呼！直接喝半杯，或者选一位朋友陪你一起连喝两口！",
+          "干掉半杯！或者当场展示手机相册里最近的一张自拍！",
+          "喝一大口，并开启「绝对指令」让左边的人下一轮陪你一起喝！",
+          "痛快喝半杯，顺便爆一个小料让全桌气氛再涨十度！"
+        ]
+      };
+      const softPools = {
+        ice: [
+          "喝一口饮料，再分享一件你最近最开心的小事！",
+          "和右边的人碰杯喝口特调，顺便互相夸一句！",
+          "用 3 个词介绍一下自己隐藏的一面！",
+          "给大家推荐一家你私藏的宝藏餐厅或夜宵店！"
+        ],
+        friends: [
+          "大口喝光半杯饮料，或者把手机相册倒数第 5 张给左边的人看 3 秒！",
+          "用播音腔深情朗读一遍桌上的酒单或菜单！",
+          "模仿在座某人的招牌表情，大家猜中才算过关！",
+          "诚实回答右边朋友提出的任意一个犀利问题！"
+        ],
+        date: [
+          "看着你选中的那个人，认真说出 TA 今晚最好看的一个细节！",
+          "和右边的人深情对视 6 秒，先笑的人继续夸对方三句！",
+          "说出你最容易心动的一个小动作，再举杯碰一下！",
+          "给离你最近的人取一个今晚限定的专属甜系昵称！"
+        ],
+        wild: [
+          "大声夸自己 10 秒不能卡壳，全场鼓掌才算过关！",
+          "现场表演一个「已经喝大了」的经典表情 5 秒！",
+          "爆一个你做过最大胆或最社死的小故事！",
+          "指定在座两个人立刻击掌并互相彩虹屁 10 秒！"
+        ]
+      };
+      const list = (alcoholMode ? alcPools : softPools)[currentScene];
+      return pickRandom(list);
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    // =========================================================================
+    // 2. WEB AUDIO SYNTHESIZER (ZERO EXTERNAL FILES)
+    // =========================================================================
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, dur = 0.08, type = "sine", vol = 0.12, endFreq = null) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+
+    function sfxTick(urgent = 0) {
+      playTone(420 + urgent * 480, 0.055, "triangle", 0.09 + urgent * 0.07);
+    }
+
+    function sfxPop() {
+      playTone(320, 0.11, "sine", 0.14, 720);
+    }
+
+    function sfxGlug() {
+      playTone(260, 0.08, "sine", 0.11, 440);
+      setTimeout(() => playTone(380, 0.09, "sine", 0.1, 620), 65);
+    }
+
+    function sfxWin() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        setTimeout(() => playTone(f, 0.18, "triangle", 0.12), i * 65);
+      });
+    }
+
+    function sfxBoom() {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      // Low sub boom
+      playTone(135, 0.55, "sawtooth", 0.22, 28);
+      // Noise burst
+      const bufferSize = ctx.sampleRate * 0.45;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.12));
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(900, now);
+      filter.frequency.exponentialRampToValueAtTime(120, now + 0.4);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.28, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      noise.start(now);
+    }
+
+    function vibrate(pattern) {
+      if (navigator.vibrate) {
+        try { navigator.vibrate(pattern); } catch {}
+      }
+    }
+
+    // =========================================================================
+    // 3. UI HELPERS (TOAST, FLASH, MODAL)
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("is-show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("is-show"), 2000);
+    }
+
+    function flashScreen() {
+      const el = document.getElementById("screen-flash");
+      el.classList.remove("is-flashing");
+      void el.offsetWidth;
+      el.classList.add("is-flashing");
+    }
+
+    const modalBackdrop = document.getElementById("modal-backdrop");
+    let modalOnClose = null;
+    function openModal({ icon, title, body, penalty, btnText = "收到，继续下一局 ✦", onClose = null }) {
+      document.getElementById("modal-icon").textContent = icon;
+      document.getElementById("modal-title").textContent = title;
+      document.getElementById("modal-body").textContent = body;
+      const penEl = document.getElementById("modal-penalty");
+      if (penalty) {
+        penEl.style.display = "block";
+        penEl.textContent = penalty;
+      } else {
+        penEl.style.display = "none";
+      }
+      document.getElementById("btn-modal-ok").textContent = btnText;
+      modalOnClose = onClose;
+      modalBackdrop.classList.add("is-open");
+    }
+
+    document.getElementById("btn-modal-ok").addEventListener("click", () => {
+      modalBackdrop.classList.remove("is-open");
+      if (modalOnClose) {
+        const fn = modalOnClose;
+        modalOnClose = null;
+        fn();
+      }
+    });
+
+    // =========================================================================
+    // 4. GLOBAL HEADER & NAVIGATION CONTROLS
+    // =========================================================================
+    const btnAlcohol = document.getElementById("btn-alcohol-toggle");
+    btnAlcohol.addEventListener("click", () => {
+      alcoholMode = !alcoholMode;
+      document.getElementById("alcohol-icon").textContent = alcoholMode ? "🍸" : "🧃";
+      document.getElementById("alcohol-label").textContent = alcoholMode ? "微醺酒精局" : "无酒精社交";
+      btnAlcohol.classList.toggle("is-soft", !alcoholMode);
+      sfxPop();
+      showToast(alcoholMode ? "已切换为：微醺酒精局 🍸" : "已切换为：无酒精社交局 🧃");
+      refreshCurrentSceneTexts();
+    });
+
+    const btnSound = document.getElementById("btn-sound-toggle");
+    btnSound.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      btnSound.textContent = soundEnabled ? "🔊" : "🔇";
+      if (soundEnabled) sfxPop();
+      showToast(soundEnabled ? "音效已开启" : "已静音");
+    });
+
+    document.querySelectorAll(".scene-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentScene = btn.dataset.scene;
+        document.body.dataset.scene = currentScene;
+        document.querySelectorAll(".scene-pill").forEach(b => b.classList.toggle("is-active", b === btn));
+        sfxPop();
+        showToast(`已切换氛围：${SCENE_META[currentScene].label}`);
+        refreshCurrentSceneTexts();
+      });
+    });
+
+    function refreshCurrentSceneTexts() {
+      // Refresh bomb topic if idle
+      if (!bombRunning) {
+        setNextBombTopic();
+      }
+      // Refresh likely card
+      resetLikelyDeck();
+      // Update roulette sheet tag if open
+      document.getElementById("sheet-scene-tag").textContent = SCENE_META[currentScene].label;
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const nextTab = btn.dataset.tab;
+        if (nextTab === currentTab) return;
+        if (currentTab === "bomb" && bombRunning) stopBomb(false);
+        currentTab = nextTab;
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("is-active", b === btn));
+        document.querySelectorAll(".mode-view").forEach(v => v.classList.remove("is-active"));
+        document.getElementById(`view-${nextTab}`).classList.add("is-active");
+        sfxPop();
+        if (nextTab === "roulette") resizeRouletteCanvas();
+      });
+    });
+
+    // =========================================================================
+    // 5. MODE 1: MULTI-TOUCH NEON FINGER ROULETTE
+    // =========================================================================
+    const rouletteArena = document.getElementById("roulette-arena");
+    const rouletteCanvas = document.getElementById("roulette-canvas");
+    const rCtx = rouletteCanvas.getContext("2d");
+    const rouletteOverlay = document.getElementById("roulette-overlay");
+    const rouletteStatus = document.getElementById("roulette-status");
+    const rouletteSheet = document.getElementById("roulette-sheet");
+
+    const NEON_COLORS = ["#00e5ff", "#ff2e88", "#ffb84d", "#a8ff35", "#9d5cff", "#ff6b4a", "#38f9d7", "#ffe45e"];
+    let roulettePicks = 1;
+    let pointers = new Map(); // id -> { x, y, color, born, isSim }
+    let rState = "idle";      // idle | countdown | locked
+    let rCountdownStart = 0;
+    const R_COUNTDOWN_MS = 2800;
+    let rLastTickSec = -1;
+    let rWinnerIds = [];
+    let rShockwaves = [];
+    let rWidth = 360, rHeight = 420;
+
+    function resizeRouletteCanvas() {
+      const rect = rouletteArena.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      rWidth = rect.width;
+      rHeight = rect.height;
+      rouletteCanvas.width = Math.round(rWidth * dpr);
+      rouletteCanvas.height = Math.round(rHeight * dpr);
+      rCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener("resize", resizeRouletteCanvas);
+
+    document.querySelectorAll("#view-roulette .seg-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        roulettePicks = Number(btn.dataset.picks);
+        document.querySelectorAll("#view-roulette .seg-btn").forEach(b => b.classList.toggle("is-active", b === btn));
+        document.getElementById("roulette-mode-badge").textContent = roulettePicks === 1 ? "锁 1 人" : "配 2 人";
+        sfxPop();
+        resetRoulette();
+      });
+    });
+
+    function getFreeColor() {
+      const used = new Set(Array.from(pointers.values()).map(p => p.color));
+      for (const c of NEON_COLORS) if (!used.has(c)) return c;
+      return NEON_COLORS[pointers.size % NEON_COLORS.length];
+    }
+
+    function updateRouletteCountdown() {
+      const minNeeded = Math.max(2, roulettePicks + (roulettePicks === 2 ? 0 : 0));
+      if (rState === "locked") return;
+
+      if (pointers.size >= minNeeded) {
+        rouletteOverlay.classList.add("is-hidden");
+        if (rState !== "countdown") {
+          rState = "countdown";
+          rCountdownStart = performance.now();
+          rLastTickSec = -1;
+        } else {
+          // Slight reset on new finger joining so late joiner has a moment
+          rCountdownStart = performance.now();
+          rLastTickSec = -1;
+        }
+        rouletteStatus.textContent = `已感应 ${pointers.size} 根手指 · 保持别松手！`;
+      } else if (pointers.size === 1) {
+        rState = "idle";
+        rouletteOverlay.classList.add("is-hidden");
+        rouletteStatus.textContent = "再加入 1 根以上手指即可开始锁定…";
+      } else {
+        rState = "idle";
+        rouletteOverlay.classList.remove("is-hidden");
+        rouletteStatus.textContent = "请 2 人以上同时把手指按在屏幕上";
+      }
+    }
+
+    function pickRouletteWinners() {
+      rState = "locked";
+      const ids = Array.from(pointers.keys());
+      // Shuffle ids
+      for (let i = ids.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [ids[i], ids[j]] = [ids[j], ids[i]];
+      }
+      const count = Math.min(roulettePicks, ids.length);
+      rWinnerIds = ids.slice(0, count);
+
+      // Remove non-winners visually with burst, keep winners glowing
+      for (const id of ids) {
+        if (!rWinnerIds.includes(id)) {
+          pointers.delete(id);
+        } else {
+          const p = pointers.get(id);
+          rShockwaves.push({ x: p.x, y: p.y, color: p.color, start: performance.now() });
+        }
+      }
+
+      sfxWin();
+      vibrate([40, 40, 80]);
+      rouletteStatus.textContent = count === 1 ? "✦ 激光锁定！天选之人诞生" : "✦ 双人配对！命运连线完成";
+      openRouletteTaskSheet(count);
+    }
+
+    function openRouletteTaskSheet(count) {
+      const pool = count >= 2 ? ROULETTE_TASKS[currentScene].pair : ROULETTE_TASKS[currentScene].single;
+      const taskFn = pickRandom(pool);
+      document.getElementById("sheet-kicker-text").textContent = count >= 2 ? "✦ 双人配对 · 互动任务" : "✦ 天选锁定 · 破冰任务";
+      document.getElementById("sheet-scene-tag").textContent = SCENE_META[currentScene].label;
+      document.getElementById("sheet-task-text").textContent = taskFn();
+      rouletteSheet.classList.add("is-open");
+    }
+
+    function resetRoulette() {
+      pointers.clear();
+      rWinnerIds = [];
+      rShockwaves = [];
+      rState = "idle";
+      rouletteSheet.classList.remove("is-open");
+      rouletteOverlay.classList.remove("is-hidden");
+      rouletteStatus.textContent = "请 2 人以上同时把手指按在屏幕上";
+    }
+
+    rouletteCanvas.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      ensureAudio();
+      if (rState === "locked") return;
+      // Clear simulated pointers if real finger touches
+      for (const [id, p] of pointers.entries()) {
+        if (p.isSim) pointers.delete(id);
+      }
+      const rect = rouletteCanvas.getBoundingClientRect();
+      pointers.set(e.pointerId, {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top,
+        color: getFreeColor(),
+        born: performance.now(),
+        isSim: false
+      });
+      sfxPop();
+      vibrate(15);
+      updateRouletteCountdown();
+    });
+
+    rouletteCanvas.addEventListener("pointermove", e => {
+      const p = pointers.get(e.pointerId);
+      if (!p || p.isSim) return;
+      const rect = rouletteCanvas.getBoundingClientRect();
+      p.x = e.clientX - rect.left;
+      p.y = e.clientY - rect.top;
+    });
+
+    function releasePointer(e) {
+      if (!pointers.has(e.pointerId)) return;
+      if (rState === "locked") return;
+      pointers.delete(e.pointerId);
+      updateRouletteCountdown();
+    }
+
+    rouletteCanvas.addEventListener("pointerup", releasePointer);
+    rouletteCanvas.addEventListener("pointercancel", releasePointer);
+    rouletteCanvas.addEventListener("pointerleave", releasePointer);
+
+    // Demo button for desktop / solo preview
+    document.getElementById("btn-roulette-demo").addEventListener("click", () => {
+      ensureAudio();
+      resetRoulette();
+      resizeRouletteCanvas();
+      const spots = [
+        [0.27, 0.30],
+        [0.73, 0.32],
+        [0.30, 0.68],
+        [0.71, 0.66]
+      ];
+      const now = performance.now();
+      spots.forEach(([fx, fy], idx) => {
+        pointers.set(`sim-${idx}`, {
+          x: rWidth * fx + (Math.random() - 0.5) * 18,
+          y: rHeight * fy + (Math.random() - 0.5) * 18,
+          color: NEON_COLORS[idx],
+          born: now,
+          isSim: true
+        });
+      });
+      sfxPop();
+      updateRouletteCountdown();
+      showToast("已模拟 4 位玩家按屏，3 秒后自动锁定 ✦");
+    });
+
+    document.getElementById("btn-roulette-reset").addEventListener("click", () => {
+      sfxPop();
+      resetRoulette();
+    });
+
+    document.getElementById("btn-sheet-swap").addEventListener("click", () => {
+      sfxPop();
+      openRouletteTaskSheet(rWinnerIds.length || roulettePicks);
+    });
+
+    document.getElementById("btn-sheet-close").addEventListener("click", () => {
+      sfxPop();
+      resetRoulette();
+    });
+
+    function renderRouletteLoop(now) {
+      if (currentTab === "roulette" && rWidth > 0 && rHeight > 0) {
+        rCtx.clearRect(0, 0, rWidth, rHeight);
+
+        let progress = 0;
+        if (rState === "countdown") {
+          const elapsed = now - rCountdownStart;
+          progress = Math.min(1, elapsed / R_COUNTDOWN_MS);
+          const secLeft = Math.ceil((R_COUNTDOWN_MS - elapsed) / 1000);
+          if (secLeft !== rLastTickSec && secLeft > 0) {
+            rLastTickSec = secLeft;
+            sfxTick(1 - secLeft / 3);
+            vibrate(20);
+          }
+          rouletteStatus.textContent = `锁定倒计时 ${Math.max(0.1, (R_COUNTDOWN_MS - elapsed) / 1000).toFixed(1)}s · 别松手！`;
+          if (progress >= 1) {
+            pickRouletteWinners();
+          }
+        }
+
+        const pts = Array.from(pointers.values());
+
+        // Energy filaments between fingers
+        if (pts.length >= 2) {
+          for (let i = 0; i < pts.length; i++) {
+            for (let j = i + 1; j < pts.length; j++) {
+              const a = pts[i], b = pts[j];
+              const grad = rCtx.createLinearGradient(a.x, a.y, b.x, b.y);
+              grad.addColorStop(0, a.color);
+              grad.addColorStop(1, b.color);
+              rCtx.save();
+              rCtx.strokeStyle = grad;
+              rCtx.globalAlpha = rState === "locked" ? 0.85 : (0.22 + progress * 0.45);
+              rCtx.lineWidth = rState === "locked" ? 3 : 1.5;
+              rCtx.beginPath();
+              rCtx.moveTo(a.x, a.y);
+              rCtx.lineTo(b.x, b.y);
+              rCtx.stroke();
+              rCtx.restore();
+            }
+          }
+        }
+
+        // Shockwaves
+        rShockwaves = rShockwaves.filter(sw => now - sw.start < 950);
+        for (const sw of rShockwaves) {
+          const t = (now - sw.start) / 950;
+          rCtx.save();
+          rCtx.beginPath();
+          rCtx.arc(sw.x, sw.y, 44 + t * 180, 0, Math.PI * 2);
+          rCtx.strokeStyle = sw.color;
+          rCtx.globalAlpha = (1 - t) * 0.85;
+          rCtx.lineWidth = 4 * (1 - t);
+          rCtx.stroke();
+          rCtx.restore();
+        }
+
+        // Draw each finger ring
+        for (const p of pts) {
+          const age = (now - p.born) / 1000;
+          const pulse = 1 + Math.sin(age * (rState === "countdown" ? 10 : 5)) * 0.08;
+          const baseR = rState === "locked" ? 50 : 42;
+          const rad = baseR * pulse;
+
+          // Glow fill
+          const glow = rCtx.createRadialGradient(p.x, p.y, 4, p.x, p.y, rad * 1.9);
+          glow.addColorStop(0, p.color);
+          glow.addColorStop(0.45, p.color + "44");
+          glow.addColorStop(1, "transparent");
+          rCtx.save();
+          rCtx.fillStyle = glow;
+          rCtx.globalAlpha = rState === "locked" ? 0.9 : 0.65;
+          rCtx.beginPath();
+          rCtx.arc(p.x, p.y, rad * 1.9, 0, Math.PI * 2);
+          rCtx.fill();
+
+          // Outer neon ring
+          rCtx.globalAlpha = 1;
+          rCtx.strokeStyle = p.color;
+          rCtx.lineWidth = rState === "locked" ? 4.5 : 3;
+          rCtx.beginPath();
+          rCtx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+          rCtx.stroke();
+
+          // Countdown arc around ring
+          if (rState === "countdown") {
+            rCtx.strokeStyle = "#ffffff";
+            rCtx.lineWidth = 3.5;
+            rCtx.beginPath();
+            rCtx.arc(p.x, p.y, rad + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
+            rCtx.stroke();
+          }
+
+          // Center core dot
+          rCtx.fillStyle = "#ffffff";
+          rCtx.beginPath();
+          rCtx.arc(p.x, p.y, rState === "locked" ? 11 : 7, 0, Math.PI * 2);
+          rCtx.fill();
+          rCtx.restore();
+        }
+      }
+      requestAnimationFrame(renderRouletteLoop);
+    }
+
+    // =========================================================================
+    // 6. MODE 2: POISON COCKTAIL MINESWEEPER
+    // =========================================================================
+    const cocktailGrid = document.getElementById("cocktail-grid");
+    const COCKTAIL_NAMES = [
+      "长岛冰茶", "莫吉托", "霓虹玛格丽特", "金汤力",
+      "血腥玛丽", "威士忌酸", "蓝色夏威夷", "僵尸特调",
+      "尼格罗尼", "白俄罗斯", "龙舌兰日出", "暗夜马提尼"
+    ];
+    const COCKTAIL_COLORS = [
+      "#00e5ff", "#a8ff35", "#ff2e88", "#38f9d7",
+      "#ff4d6d", "#ffb84d", "#4dabff", "#c77dff",
+      "#ff7b54", "#f8f9fa", "#ffd166", "#9d5cff"
+    ];
+
+    let poisonCountSetting = 1;
+    let poisonCups = [];
+    let poisonGameOver = false;
+    let poisonDirClockwise = true;
+
+    function cupSvgMarkup(color, isPoisonReveal = false) {
+      return `
+        <svg class="cup-svg" viewBox="0 0 48 56" fill="none" style="--cup-glow:${color}77">
+          <path d="M8 10H40L26.5 29V46H34V50H14V46H21.5V29L8 10Z" stroke="rgba(255,255,255,0.82)" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M13 16H35L24 30L13 16Z" fill="${isPoisonReveal ? '#ff3358' : color}" fill-opacity="0.82"/>
+          <circle cx="21" cy="20" r="1.8" fill="#fff" fill-opacity="0.8"/>
+          <circle cx="26" cy="23" r="1.3" fill="#fff" fill-opacity="0.7"/>
+          <line x1="30" y1="6" x2="23" y2="21" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.75"/>
+        </svg>
+      `;
+    }
+
+    function initPoisonGame() {
+      poisonGameOver = false;
+      poisonDirClockwise = true;
+      const total = 12;
+      const roles = [];
+      for (let i = 0; i < poisonCountSetting; i++) roles.push("poison");
+      roles.push("reverse", "cheers", "shield");
+      while (roles.length < total) roles.push("safe");
+
+      // Shuffle roles
+      for (let i = roles.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [roles[i], roles[j]] = [roles[j], roles[i]];
+      }
+
+      poisonCups = roles.map((role, idx) => ({
+        idx,
+        name: COCKTAIL_NAMES[idx],
+        color: COCKTAIL_COLORS[idx],
+        role,
+        opened: false
+      }));
+
+      document.getElementById("poison-msg").textContent = `桌上藏着 ${poisonCountSetting} 杯「上头毒酒」与 3 个功能彩蛋，轮流开喝！`;
+      renderPoisonBoard();
+    }
+
+    function renderPoisonBoard() {
+      const remaining = poisonCups.filter(c => !c.opened);
+      const poisonsLeft = remaining.filter(c => c.role === "poison").length;
+      const risk = remaining.length ? Math.round((poisonsLeft / remaining.length) * 100) : 0;
+
+      document.getElementById("poison-left-cups").textContent = remaining.length;
+      document.getElementById("poison-risk-rate").textContent = `${risk}%`;
+      document.getElementById("poison-direction").textContent = poisonDirClockwise ? "顺时针 ↻" : "逆时针 ↺";
+
+      cocktailGrid.innerHTML = "";
+      poisonCups.forEach(cup => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cup-btn";
+        btn.disabled = cup.opened || poisonGameOver;
+
+        if (cup.opened) {
+          if (cup.role === "poison") {
+            btn.classList.add("is-poison");
+            btn.innerHTML = `<div style="font-size:26px;line-height:1;">☠️</div><div class="cup-name" style="color:#ff99ac;font-weight:800;">上头毒酒!</div>`;
+          } else if (cup.role === "reverse") {
+            btn.classList.add("is-special");
+            btn.innerHTML = `<div style="font-size:24px;line-height:1;">⚡</div><div class="cup-name" style="color:#ffd899;">反转方向</div>`;
+          } else if (cup.role === "cheers") {
+            btn.classList.add("is-special");
+            btn.innerHTML = `<div style="font-size:24px;line-height:1;">🥂</div><div class="cup-name" style="color:#ffd899;">指定碰杯</div>`;
+          } else if (cup.role === "shield") {
+            btn.classList.add("is-special");
+            btn.innerHTML = `<div style="font-size:24px;line-height:1;">🛡️</div><div class="cup-name" style="color:#ffd899;">免喝护盾</div>`;
+          } else {
+            btn.classList.add("is-safe");
+            btn.innerHTML = `${cupSvgMarkup(cup.color)}<div class="cup-name">安全过关</div>`;
+          }
+        } else {
+          btn.innerHTML = `${cupSvgMarkup(cup.color)}<div class="cup-name">${cup.name}</div>`;
+          btn.addEventListener("click", () => handleCupTap(cup.idx));
+        }
+
+        cocktailGrid.appendChild(btn);
+      });
+    }
+
+    function handleCupTap(idx) {
+      const cup = poisonCups[idx];
+      if (!cup || cup.opened || poisonGameOver) return;
+      cup.opened = true;
+
+      if (cup.role === "poison") {
+        poisonGameOver = true;
+        sfxBoom();
+        flashScreen();
+        vibrate([80, 50, 120]);
+        document.getElementById("poison-msg").textContent = `☠️ 轰！这杯「${cup.name}」是特调毒酒！`;
+        renderPoisonBoard();
+        setTimeout(() => {
+          openModal({
+            icon: "☠️",
+            title: `中招！饮下「${cup.name}」`,
+            body: "全桌尖叫！这杯里藏着今夜最上头的特调毒酒。",
+            penalty: getRandomPenalty("poison"),
+            btnText: "再开一轮 12 杯 🍸",
+            onClose: initPoisonGame
+          });
+        }, 380);
+      } else if (cup.role === "reverse") {
+        poisonDirClockwise = !poisonDirClockwise;
+        sfxWin();
+        vibrate(30);
+        document.getElementById("poison-msg").textContent = `⚡ 彩蛋「反转方向」！轮转立刻切换为${poisonDirClockwise ? "顺时针 ↻" : "逆时针 ↺"}！`;
+        renderPoisonBoard();
+      } else if (cup.role === "cheers") {
+        sfxWin();
+        vibrate(30);
+        document.getElementById("poison-msg").textContent = `🥂 彩蛋「指定碰杯」！立刻拉全场任意一人陪你${drinkText("碰杯喝一口", "碰杯喝口饮料")}！`;
+        renderPoisonBoard();
+      } else if (cup.role === "shield") {
+        sfxWin();
+        vibrate(30);
+        document.getElementById("poison-msg").textContent = `🛡️ 彩蛋「免喝护盾」！你安全过关，并可直接跳过下一轮！`;
+        renderPoisonBoard();
+      } else {
+        sfxGlug();
+        vibrate(15);
+        const left = poisonCups.filter(c => !c.opened).length;
+        const poisonsLeft = poisonCups.filter(c => !c.opened && c.role === "poison").length;
+        if (left === poisonsLeft) {
+          poisonGameOver = true;
+          document.getElementById("poison-msg").textContent = "🎉 所有安全酒已被喝光，剩下全是毒酒！全员封神！";
+          sfxWin();
+        } else {
+          document.getElementById("poison-msg").textContent = `✨ 「${cup.name}」安全顺滑！快把手机传给下一位！`;
+        }
+        renderPoisonBoard();
+      }
+    }
+
+    document.querySelectorAll("#view-poison .seg-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        poisonCountSetting = Number(btn.dataset.poisons);
+        document.querySelectorAll("#view-poison .seg-btn").forEach(b => b.classList.toggle("is-active", b === btn));
+        sfxPop();
+        initPoisonGame();
+      });
+    });
+
+    document.getElementById("btn-poison-restart").addEventListener("click", () => {
+      sfxPop();
+      initPoisonGame();
+    });
+
+    // =========================================================================
+    // 7. MODE 3: NEON TIME BOMB
+    // =========================================================================
+    const bombCoreWrap = document.getElementById("bomb-core-wrap");
+    const bombIconEl = document.getElementById("bomb-icon");
+    const bombStateLabel = document.getElementById("bomb-state-label");
+    const bombPassCountEl = document.getElementById("bomb-pass-count");
+    const bombTopicText = document.getElementById("bomb-topic-text");
+    const btnBombAction = document.getElementById("btn-bomb-action");
+
+    let bombFuseMode = "normal"; // normal (15-35s) | fast (10-20s)
+    let bombRunning = false;
+    let bombEndTime = 0;
+    let bombTotalMs = 20000;
+    let bombPasses = 0;
+    let bombTickTimeout = null;
+    let bombTopicIdx = 0;
+
+    function setNextBombTopic() {
+      const list = BOMB_TOPICS[currentScene];
+      bombTopicIdx = (bombTopicIdx + 1) % list.length;
+      bombTopicText.textContent = list[bombTopicIdx];
+    }
+
+    function startBomb() {
+      ensureAudio();
+      bombRunning = true;
+      bombPasses = 0;
+      const minSec = bombFuseMode === "fast" ? 10 : 16;
+      const maxSec = bombFuseMode === "fast" ? 21 : 36;
+      bombTotalMs = (minSec + Math.random() * (maxSec - minSec)) * 1000;
+      bombEndTime = performance.now() + bombTotalMs;
+
+      setNextBombTopic();
+      bombCoreWrap.classList.add("is-running");
+      bombIconEl.textContent = "💣";
+      bombStateLabel.textContent = "引信燃烧中";
+      bombPassCountEl.textContent = "已接力 0 次";
+      btnBombAction.textContent = "答完了！立刻传给下家 ⚡";
+      vibrate(30);
+      scheduleBombTick();
+    }
+
+    function scheduleBombTick() {
+      if (!bombRunning) return;
+      const now = performance.now();
+      const rem = bombEndTime - now;
+      if (rem <= 0) {
+        explodeBomb();
+        return;
+      }
+      const progress = Math.min(1, 1 - rem / bombTotalMs); // 0 -> 1
+      let color = "#00e5ff";
+      if (progress > 0.72) color = "#ff3358";
+      else if (progress > 0.42) color = "#ffb84d";
+
+      const intervalMs = Math.max(155, Math.round(780 - progress * 630));
+      bombCoreWrap.style.setProperty("--bomb-color", color);
+      bombCoreWrap.style.setProperty("--beat", `${(intervalMs / 1000).toFixed(2)}s`);
+      sfxTick(progress);
+      if (progress > 0.72) vibrate(18);
+
+      bombTickTimeout = setTimeout(scheduleBombTick, intervalMs);
+    }
+
+    function passBomb() {
+      if (!bombRunning) {
+        startBomb();
+        return;
+      }
+      bombPasses += 1;
+      bombPassCountEl.textContent = `已接力 ${bombPasses} 次`;
+      sfxPop();
+      vibrate(20);
+      // Every 3 passes or optionally keep same topic; switching on button gives extra freshness!
+      bombCoreWrap.style.transform = "scale(1.06)";
+      setTimeout(() => { bombCoreWrap.style.transform = ""; }, 120);
+    }
+
+    function explodeBomb() {
+      bombRunning = false;
+      clearTimeout(bombTickTimeout);
+      bombCoreWrap.classList.remove("is-running");
+      bombCoreWrap.style.setProperty("--bomb-color", "#ff3358");
+      bombIconEl.textContent = "💥";
+      bombStateLabel.textContent = "BOOM!";
+      btnBombAction.textContent = "点燃引信 · 再来一局 ⚡";
+
+      sfxBoom();
+      flashScreen();
+      vibrate([120, 60, 180]);
+
+      openModal({
+        icon: "💥",
+        title: "BOOM！炸弹在你手里炸了",
+        body: `本轮一共惊险接力了 ${bombPasses} 次，题目：「${bombTopicText.textContent}」`,
+        penalty: getRandomPenalty("bomb"),
+        btnText: "下一题继续炸 💣",
+        onClose: () => {
+          bombIconEl.textContent = "💣";
+          bombStateLabel.textContent = "准备点火";
+          bombCoreWrap.style.setProperty("--bomb-color", SCENE_META[currentScene].accent);
+          setNextBombTopic();
+        }
+      });
+    }
+
+    function stopBomb(showMsg = true) {
+      bombRunning = false;
+      clearTimeout(bombTickTimeout);
+      bombCoreWrap.classList.remove("is-running");
+      bombIconEl.textContent = "💣";
+      bombStateLabel.textContent = "准备点火";
+      bombPassCountEl.textContent = "已接力 0 次";
+      bombCoreWrap.style.setProperty("--bomb-color", SCENE_META[currentScene].accent);
+      btnBombAction.textContent = "点燃引信 · 开始传炸弹 ⚡";
+      if (showMsg) showToast("炸弹已拆除重置");
+    }
+
+    document.querySelectorAll("#view-bomb .seg-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        bombFuseMode = btn.dataset.fuse;
+        document.querySelectorAll("#view-bomb .seg-btn").forEach(b => b.classList.toggle("is-active", b === btn));
+        sfxPop();
+        if (bombRunning) stopBomb(false);
+      });
+    });
+
+    btnBombAction.addEventListener("click", passBomb);
+    bombCoreWrap.addEventListener("click", passBomb);
+    document.getElementById("btn-bomb-next-topic").addEventListener("click", () => {
+      sfxPop();
+      setNextBombTopic();
+    });
+    document.getElementById("btn-bomb-stop").addEventListener("click", () => {
+      sfxPop();
+      stopBomb(true);
+    });
+
+    // =========================================================================
+    // 8. MODE 4: MOST LIKELY TO (DARK NIGHT POINTING)
+    // =========================================================================
+    const likelyCard = document.getElementById("likely-card");
+    const likelyQuestionEl = document.getElementById("likely-question");
+    const likelySceneLabel = document.getElementById("likely-scene-label");
+    const likelyCounter = document.getElementById("likely-counter");
+    const countdownLayer = document.getElementById("countdown-layer");
+    const countdownNum = document.getElementById("countdown-num");
+    const countdownSub = document.getElementById("countdown-sub");
+
+    let likelyDeck = [];
+    let likelyPtr = 0;
+
+    function resetLikelyDeck() {
+      const src = [...MOST_LIKELY[currentScene]];
+      for (let i = src.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [src[i], src[j]] = [src[j], src[i]];
+      }
+      likelyDeck = src;
+      likelyPtr = 0;
+      renderLikelyCard();
+    }
+
+    function renderLikelyCard() {
+      if (!likelyDeck.length) return;
+      likelySceneLabel.textContent = SCENE_META[currentScene].label;
+      likelyCounter.textContent = `${likelyPtr + 1} / ${likelyDeck.length}`;
+      likelyQuestionEl.textContent = likelyDeck[likelyPtr];
+      document.getElementById("likely-tip").textContent = alcoholMode
+        ? "倒数 3 秒，全桌同时指向那个人 · 票王喝一口或抽反杀卡"
+        : "倒数 3 秒，全桌同时指向那个人 · 票王接招或抽反杀卡";
+    }
+
+    function nextLikelyCard() {
+      likelyCard.classList.add("is-flipping");
+      sfxPop();
+      setTimeout(() => {
+        likelyPtr = (likelyPtr + 1) % likelyDeck.length;
+        renderLikelyCard();
+        likelyCard.classList.remove("is-flipping");
+      }, 170);
+    }
+
+    // Swipe support on likely card
+    let swipeStartX = null;
+    likelyCard.addEventListener("pointerdown", e => { swipeStartX = e.clientX; });
+    likelyCard.addEventListener("pointerup", e => {
+      if (swipeStartX !== null && Math.abs(e.clientX - swipeStartX) > 42) {
+        nextLikelyCard();
+      }
+      swipeStartX = null;
+    });
+
+    document.getElementById("btn-likely-next").addEventListener("click", nextLikelyCard);
+
+    document.getElementById("btn-likely-penalty").addEventListener("click", () => {
+      sfxWin();
+      openModal({
+        icon: alcoholMode ? "🍸" : "⚡",
+        title: "票王专属惩罚",
+        body: "群众的眼睛是雪亮的，恭喜成为本轮全场票王！",
+        penalty: getRandomPenalty("likely"),
+        btnText: "接受惩罚，抽下一题 ✦",
+        onClose: nextLikelyCard
+      });
+    });
+
+    document.getElementById("btn-likely-revenge").addEventListener("click", () => {
+      sfxWin();
+      vibrate([25, 35, 25]);
+      const cardText = pickRandom(REVENGE_CARDS)();
+      openModal({
+        icon: "⚡",
+        title: "票王反杀卡触发！",
+        body: "被全桌集火怎么能忍？立刻发动反击特权：",
+        penalty: cardText,
+        btnText: "反杀成功，下一题 ✦",
+        onClose: nextLikelyCard
+      });
+    });
+
+    // 3-2-1 Simultaneous Pointing Countdown
+    let countdownTimers = [];
+    document.getElementById("btn-likely-countdown").addEventListener("click", () => {
+      ensureAudio();
+      countdownTimers.forEach(t => clearTimeout(t));
+      countdownTimers = [];
+      countdownLayer.classList.add("is-open");
+
+      const steps = [
+        { text: "3", sub: "心里锁定那个人，别偷看别人！", sound: () => sfxTick(0.2) },
+        { text: "2", sub: "手指准备好，马上同步出击…", sound: () => sfxTick(0.55) },
+        { text: "1", sub: "准备——", sound: () => sfxTick(0.9) },
+        { text: "👉 指!", sub: "看看谁被全场集火啦！轻触屏幕返回", sound: () => { sfxWin(); vibrate([45, 30, 80]); } }
+      ];
+
+      steps.forEach((step, idx) => {
+        const t = setTimeout(() => {
+          countdownNum.textContent = step.text;
+          countdownSub.textContent = step.sub;
+          countdownNum.style.animation = "none";
+          void countdownNum.offsetWidth;
+          countdownNum.style.animation = "";
+          step.sound();
+        }, idx * 760);
+        countdownTimers.push(t);
+      });
+    });
+
+    countdownLayer.addEventListener("click", () => {
+      countdownTimers.forEach(t => clearTimeout(t));
+      countdownLayer.classList.remove("is-open");
+    });
+
+    // =========================================================================
+    // 9. BOOTSTRAP
+    // =========================================================================
+    resizeRouletteCanvas();
+    initPoisonGame();
+    setNextBombTopic();
+    resetLikelyDeck();
+    requestAnimationFrame(renderRouletteLoop);
+  </script>
+</body>
+</html>
