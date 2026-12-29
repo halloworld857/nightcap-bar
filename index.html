@@ -504,11 +504,37 @@
     }
 
     .sheet-text {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
-      line-height: 1.48;
+      line-height: 1.5;
       color: #fff;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
+    }
+
+    .sheet-role-hl {
+      color: #ffd166;
+      font-weight: 800;
+    }
+
+    .sheet-target-hl {
+      color: #ff5c8a;
+      font-weight: 800;
+    }
+
+    .sheet-hint-box {
+      display: none;
+      margin-bottom: 10px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px dashed rgba(255, 209, 102, 0.45);
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: rgba(245, 246, 255, 0.9);
+    }
+
+    .sheet-hint-box.is-open {
+      display: block;
     }
 
     .sheet-actions {
@@ -1106,10 +1132,10 @@
       <!-- MODE 1: MULTI-TOUCH NEON FINGER ROULETTE -->
       <section class="mode-view is-active" id="view-roulette">
         <div class="sub-bar">
-          <div class="mode-heading">指尖霓虹轮盘 <span class="mode-badge" id="roulette-mode-badge">锁 1 人</span></div>
+          <div class="mode-heading">指尖霓虹轮盘 <span class="mode-badge" id="roulette-mode-badge">1 罚 1</span></div>
           <div class="seg-group">
-            <button type="button" class="seg-btn is-active" data-picks="1">单人锁定</button>
-            <button type="button" class="seg-btn" data-picks="2">双人配对</button>
+            <button type="button" class="seg-btn is-active" data-picks="2">双人对决</button>
+            <button type="button" class="seg-btn" data-picks="1">众人罚 1</button>
           </div>
         </div>
 
@@ -1119,17 +1145,18 @@
           <div class="roulette-overlay" id="roulette-overlay">
             <div class="roulette-ring-demo">✦</div>
             <div class="roulette-prompt-title">手机平放桌面 · 全员按屏</div>
-            <div class="roulette-prompt-sub">每人伸出一根手指按住不松开<br />3 秒后霓虹激光锁定天选之人并派发任务</div>
+            <div class="roulette-prompt-sub">每人伸出一根手指按住不松开<br />3 秒后抽出「👑 惩罚官」与「🎯 被罚者」<br />怎么罚由对方现场自由发挥！</div>
           </div>
 
           <div class="result-sheet" id="roulette-sheet">
             <div class="sheet-kicker">
-              <span id="sheet-kicker-text">✦ 霓虹锁定 · 破冰任务</span>
+              <span id="sheet-kicker-text">👑 惩罚官 ➔ 🎯 被罚者</span>
               <span id="sheet-scene-tag">🧊 破冰初见</span>
             </div>
-            <div class="sheet-text" id="sheet-task-text">任务加载中...</div>
+            <div class="sheet-text" id="sheet-task-text"></div>
+            <div class="sheet-hint-box" id="sheet-hint-box"></div>
             <div class="sheet-actions">
-              <button type="button" class="ghost-btn" id="btn-sheet-swap">换一个任务 ↻</button>
+              <button type="button" class="ghost-btn" id="btn-sheet-swap">💡 没灵感？给个参考</button>
               <button type="button" class="primary-btn" id="btn-sheet-close">再来一轮</button>
             </div>
           </div>
@@ -1749,8 +1776,12 @@
     const rouletteSheet = document.getElementById("roulette-sheet");
 
     const NEON_COLORS = ["#00e5ff", "#ff2e88", "#ffb84d", "#a8ff35", "#9d5cff", "#ff6b4a", "#38f9d7", "#ffe45e"];
-    let roulettePicks = 1;
-    let pointers = new Map(); // id -> { x, y, color, born, isSim }
+    const ROLE_PUNISHER_COLOR = "#ffd166";
+    const ROLE_TARGET_COLOR = "#ff3358";
+    const sheetHintBox = document.getElementById("sheet-hint-box");
+    const btnSheetSwap = document.getElementById("btn-sheet-swap");
+    let roulettePicks = 2;
+    let pointers = new Map(); // id -> { x, y, color, born, isSim, role? }
     let rState = "idle";      // idle | countdown | locked
     let rCountdownStart = 0;
     const R_COUNTDOWN_MS = 2800;
@@ -1776,7 +1807,7 @@
       btn.addEventListener("click", () => {
         roulettePicks = Number(btn.dataset.picks);
         document.querySelectorAll("#view-roulette .seg-btn").forEach(b => b.classList.toggle("is-active", b === btn));
-        document.getElementById("roulette-mode-badge").textContent = roulettePicks === 1 ? "锁 1 人" : "配 2 人";
+        document.getElementById("roulette-mode-badge").textContent = roulettePicks === 2 ? "1 罚 1" : "众人罚 1";
         sfxPop();
         resetRoulette();
       });
@@ -1789,7 +1820,7 @@
     }
 
     function updateRouletteCountdown() {
-      const minNeeded = Math.max(2, roulettePicks + (roulettePicks === 2 ? 0 : 0));
+      const minNeeded = 2;
       if (rState === "locked") return;
 
       if (pointers.size >= minNeeded) {
@@ -1826,29 +1857,64 @@
       const count = Math.min(roulettePicks, ids.length);
       rWinnerIds = ids.slice(0, count);
 
-      // Remove non-winners visually with burst, keep winners glowing
+      // Remove non-winners and assign clear roles to winners
       for (const id of ids) {
         if (!rWinnerIds.includes(id)) {
           pointers.delete(id);
-        } else {
-          const p = pointers.get(id);
-          rShockwaves.push({ x: p.x, y: p.y, color: p.color, start: performance.now() });
         }
+      }
+
+      const now = performance.now();
+      if (count >= 2) {
+        const punisher = pointers.get(rWinnerIds[0]);
+        const target = pointers.get(rWinnerIds[1]);
+        punisher.role = "punisher";
+        punisher.color = ROLE_PUNISHER_COLOR;
+        target.role = "target";
+        target.color = ROLE_TARGET_COLOR;
+        rShockwaves.push({ x: punisher.x, y: punisher.y, color: ROLE_PUNISHER_COLOR, start: now });
+        rShockwaves.push({ x: target.x, y: target.y, color: ROLE_TARGET_COLOR, start: now + 90 });
+      } else if (count === 1) {
+        const target = pointers.get(rWinnerIds[0]);
+        target.role = "target";
+        target.color = ROLE_TARGET_COLOR;
+        rShockwaves.push({ x: target.x, y: target.y, color: ROLE_TARGET_COLOR, start: now });
       }
 
       sfxWin();
       vibrate([40, 40, 80]);
-      rouletteStatus.textContent = count === 1 ? "✦ 激光锁定！天选之人诞生" : "✦ 双人配对！命运连线完成";
+      rouletteStatus.textContent = count >= 2
+        ? "👑 金环惩罚官 ➔ 🎯 红环被罚者"
+        : "🎯 锁定被罚者 · 其余人决定惩罚";
       openRouletteTaskSheet(count);
     }
 
     function openRouletteTaskSheet(count) {
-      const pool = count >= 2 ? ROULETTE_TASKS[currentScene].pair : ROULETTE_TASKS[currentScene].single;
-      const taskFn = pickRandom(pool);
-      document.getElementById("sheet-kicker-text").textContent = count >= 2 ? "✦ 双人配对 · 互动任务" : "✦ 天选锁定 · 破冰任务";
       document.getElementById("sheet-scene-tag").textContent = SCENE_META[currentScene].label;
-      document.getElementById("sheet-task-text").textContent = taskFn();
+      sheetHintBox.classList.remove("is-open");
+      sheetHintBox.textContent = "";
+      btnSheetSwap.textContent = "💡 没灵感？给个参考";
+
+      if (count >= 2) {
+        document.getElementById("sheet-kicker-text").textContent = "👑 惩罚官 ➔ 🎯 被罚者";
+        document.getElementById("sheet-task-text").innerHTML =
+          `由 <span class="sheet-role-hl">金环【👑 惩罚官】</span> 现场自由发挥，给 <span class="sheet-target-hl">红环【🎯 被罚者】</span> 出一个惩罚或真心话！`;
+      } else {
+        document.getElementById("sheet-kicker-text").textContent = "🎯 众人合议 · 锁定被罚者";
+        document.getElementById("sheet-task-text").innerHTML =
+          `由在座 <span class="sheet-role-hl">其余所有人</span> 一起商量一个惩罚或灵魂拷问，送给 <span class="sheet-target-hl">红环【🎯 被罚者】</span>！`;
+      }
       rouletteSheet.classList.add("is-open");
+    }
+
+    function showRouletteInspiration() {
+      const count = rWinnerIds.length || roulettePicks;
+      const pool = count >= 2 ? ROULETTE_TASKS[currentScene].pair : ROULETTE_TASKS[currentScene].single;
+      const fallback = getRandomPenalty("roulette");
+      const suggestion = Math.random() < 0.55 ? pickRandom(pool)() : fallback;
+      sheetHintBox.textContent = `💡 灵感参考：${suggestion}`;
+      sheetHintBox.classList.add("is-open");
+      btnSheetSwap.textContent = "💡 再换个参考 ↻";
     }
 
     function resetRoulette() {
@@ -1857,6 +1923,7 @@
       rShockwaves = [];
       rState = "idle";
       rouletteSheet.classList.remove("is-open");
+      sheetHintBox.classList.remove("is-open");
       rouletteOverlay.classList.remove("is-hidden");
       rouletteStatus.textContent = "请 2 人以上同时把手指按在屏幕上";
     }
@@ -1875,7 +1942,8 @@
         y: e.clientY - rect.top,
         color: getFreeColor(),
         born: performance.now(),
-        isSim: false
+        isSim: false,
+        role: null
       });
       sfxPop();
       vibrate(15);
@@ -1907,24 +1975,25 @@
       resetRoulette();
       resizeRouletteCanvas();
       const spots = [
-        [0.27, 0.30],
-        [0.73, 0.32],
-        [0.30, 0.68],
-        [0.71, 0.66]
+        [0.24, 0.27],
+        [0.76, 0.27],
+        [0.26, 0.55],
+        [0.74, 0.55]
       ];
       const now = performance.now();
       spots.forEach(([fx, fy], idx) => {
         pointers.set(`sim-${idx}`, {
-          x: rWidth * fx + (Math.random() - 0.5) * 18,
-          y: rHeight * fy + (Math.random() - 0.5) * 18,
+          x: rWidth * fx + (Math.random() - 0.5) * 16,
+          y: rHeight * fy + (Math.random() - 0.5) * 16,
           color: NEON_COLORS[idx],
           born: now,
-          isSim: true
+          isSim: true,
+          role: null
         });
       });
       sfxPop();
       updateRouletteCountdown();
-      showToast("已模拟 4 位玩家按屏，3 秒后自动锁定 ✦");
+      showToast("已模拟 4 位玩家按屏，3 秒后抽出惩罚官与被罚者 ✦");
     });
 
     document.getElementById("btn-roulette-reset").addEventListener("click", () => {
@@ -1932,15 +2001,116 @@
       resetRoulette();
     });
 
-    document.getElementById("btn-sheet-swap").addEventListener("click", () => {
+    btnSheetSwap.addEventListener("click", () => {
       sfxPop();
-      openRouletteTaskSheet(rWinnerIds.length || roulettePicks);
+      showRouletteInspiration();
     });
 
     document.getElementById("btn-sheet-close").addEventListener("click", () => {
       sfxPop();
       resetRoulette();
     });
+
+    function drawRolePill(x, y, text, borderColor, bgColor, textColor) {
+      rCtx.save();
+      rCtx.font = "700 12px -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif";
+      const textW = rCtx.measureText(text).width;
+      const padX = 10;
+      const pillW = textW + padX * 2;
+      const pillH = 24;
+      const clampedX = Math.max(pillW / 2 + 8, Math.min(rWidth - pillW / 2 - 8, x));
+      const clampedY = Math.max(54, Math.min(rHeight - 165, y));
+      const left = clampedX - pillW / 2;
+      const top = clampedY - pillH / 2;
+      const radius = 12;
+
+      rCtx.beginPath();
+      rCtx.moveTo(left + radius, top);
+      rCtx.lineTo(left + pillW - radius, top);
+      rCtx.quadraticCurveTo(left + pillW, top, left + pillW, top + radius);
+      rCtx.lineTo(left + pillW, top + pillH - radius);
+      rCtx.quadraticCurveTo(left + pillW, top + pillH, left + pillW - radius, top + pillH);
+      rCtx.lineTo(left + radius, top + pillH);
+      rCtx.quadraticCurveTo(left, top + pillH, left, top + pillH - radius);
+      rCtx.lineTo(left, top + radius);
+      rCtx.quadraticCurveTo(left, top, left + radius, top);
+      rCtx.closePath();
+
+      rCtx.fillStyle = bgColor;
+      rCtx.fill();
+      rCtx.lineWidth = 1.5;
+      rCtx.strokeStyle = borderColor;
+      rCtx.stroke();
+
+      rCtx.fillStyle = textColor;
+      rCtx.textAlign = "center";
+      rCtx.textBaseline = "middle";
+      rCtx.fillText(text, clampedX, clampedY + 0.5);
+      rCtx.restore();
+    }
+
+    function drawDirectedLaser(from, to, now) {
+      const dx = to.x - from.x;
+      const dy = to.y - from.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 10) return;
+      const ux = dx / dist;
+      const uy = dy / dist;
+      const startX = from.x + ux * 54;
+      const startY = from.y + uy * 54;
+      const endX = to.x - ux * 58;
+      const endY = to.y - uy * 58;
+      const angle = Math.atan2(dy, dx);
+
+      rCtx.save();
+      // Glowing beam
+      const grad = rCtx.createLinearGradient(from.x, from.y, to.x, to.y);
+      grad.addColorStop(0, ROLE_PUNISHER_COLOR);
+      grad.addColorStop(1, ROLE_TARGET_COLOR);
+      rCtx.strokeStyle = grad;
+      rCtx.lineWidth = 4;
+      rCtx.shadowColor = ROLE_TARGET_COLOR;
+      rCtx.shadowBlur = 14;
+      rCtx.beginPath();
+      rCtx.moveTo(startX, startY);
+      rCtx.lineTo(endX, endY);
+      rCtx.stroke();
+
+      // Animated flowing chevrons along the beam
+      const phase = ((now * 0.0012) % 1);
+      for (let k = 0; k < 3; k++) {
+        const t = (phase + k / 3) % 1;
+        const cx = startX + (endX - startX) * t;
+        const cy = startY + (endY - startY) * t;
+        rCtx.save();
+        rCtx.translate(cx, cy);
+        rCtx.rotate(angle);
+        rCtx.strokeStyle = "#ffffff";
+        rCtx.globalAlpha = Math.sin(t * Math.PI) * 0.9;
+        rCtx.lineWidth = 2.4;
+        rCtx.beginPath();
+        rCtx.moveTo(-7, -6);
+        rCtx.lineTo(2, 0);
+        rCtx.lineTo(-7, 6);
+        rCtx.stroke();
+        rCtx.restore();
+      }
+
+      // Solid arrowhead at target end
+      rCtx.save();
+      rCtx.translate(endX, endY);
+      rCtx.rotate(angle);
+      rCtx.fillStyle = ROLE_TARGET_COLOR;
+      rCtx.beginPath();
+      rCtx.moveTo(6, 0);
+      rCtx.lineTo(-10, -8);
+      rCtx.lineTo(-6, 0);
+      rCtx.lineTo(-10, 8);
+      rCtx.closePath();
+      rCtx.fill();
+      rCtx.restore();
+      rCtx.restore();
+    }
 
     function renderRouletteLoop(now) {
       if (currentTab === "roulette" && rWidth > 0 && rHeight > 0) {
@@ -1964,8 +2134,14 @@
 
         const pts = Array.from(pointers.values());
 
-        // Energy filaments between fingers
-        if (pts.length >= 2) {
+        // Energy filaments (countdown) OR directed Punisher -> Target laser (locked)
+        if (rState === "locked" && rWinnerIds.length >= 2) {
+          const punisher = pointers.get(rWinnerIds[0]);
+          const target = pointers.get(rWinnerIds[1]);
+          if (punisher && target) {
+            drawDirectedLaser(punisher, target, now);
+          }
+        } else if (pts.length >= 2) {
           for (let i = 0; i < pts.length; i++) {
             for (let j = i + 1; j < pts.length; j++) {
               const a = pts[i], b = pts[j];
@@ -1974,8 +2150,8 @@
               grad.addColorStop(1, b.color);
               rCtx.save();
               rCtx.strokeStyle = grad;
-              rCtx.globalAlpha = rState === "locked" ? 0.85 : (0.22 + progress * 0.45);
-              rCtx.lineWidth = rState === "locked" ? 3 : 1.5;
+              rCtx.globalAlpha = 0.22 + progress * 0.45;
+              rCtx.lineWidth = 1.5;
               rCtx.beginPath();
               rCtx.moveTo(a.x, a.y);
               rCtx.lineTo(b.x, b.y);
@@ -1989,6 +2165,7 @@
         rShockwaves = rShockwaves.filter(sw => now - sw.start < 950);
         for (const sw of rShockwaves) {
           const t = (now - sw.start) / 950;
+          if (t < 0) continue;
           rCtx.save();
           rCtx.beginPath();
           rCtx.arc(sw.x, sw.y, 44 + t * 180, 0, Math.PI * 2);
@@ -2003,7 +2180,7 @@
         for (const p of pts) {
           const age = (now - p.born) / 1000;
           const pulse = 1 + Math.sin(age * (rState === "countdown" ? 10 : 5)) * 0.08;
-          const baseR = rState === "locked" ? 50 : 42;
+          const baseR = rState === "locked" ? 48 : 42;
           const rad = baseR * pulse;
 
           // Glow fill
@@ -2013,7 +2190,7 @@
           glow.addColorStop(1, "transparent");
           rCtx.save();
           rCtx.fillStyle = glow;
-          rCtx.globalAlpha = rState === "locked" ? 0.9 : 0.65;
+          rCtx.globalAlpha = rState === "locked" ? 0.92 : 0.65;
           rCtx.beginPath();
           rCtx.arc(p.x, p.y, rad * 1.9, 0, Math.PI * 2);
           rCtx.fill();
@@ -2035,12 +2212,33 @@
             rCtx.stroke();
           }
 
-          // Center core dot
-          rCtx.fillStyle = "#ffffff";
-          rCtx.beginPath();
-          rCtx.arc(p.x, p.y, rState === "locked" ? 11 : 7, 0, Math.PI * 2);
-          rCtx.fill();
+          // Center core dot or role emblem
+          if (rState === "locked" && p.role) {
+            rCtx.fillStyle = "rgba(8, 10, 20, 0.78)";
+            rCtx.beginPath();
+            rCtx.arc(p.x, p.y, 24, 0, Math.PI * 2);
+            rCtx.fill();
+            rCtx.font = "22px -apple-system, BlinkMacSystemFont, sans-serif";
+            rCtx.textAlign = "center";
+            rCtx.textBaseline = "middle";
+            rCtx.fillText(p.role === "punisher" ? "👑" : "🎯", p.x, p.y + 1);
+          } else {
+            rCtx.fillStyle = "#ffffff";
+            rCtx.beginPath();
+            rCtx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+            rCtx.fill();
+          }
           rCtx.restore();
+
+          // Floating clear role pill above/below locked finger
+          if (rState === "locked" && p.role) {
+            const labelY = p.y > 110 ? (p.y - rad - 18) : (p.y + rad + 18);
+            if (p.role === "punisher") {
+              drawRolePill(p.x, labelY, "👑 惩罚官", ROLE_PUNISHER_COLOR, "rgba(26, 20, 8, 0.92)", "#ffe49e");
+            } else {
+              drawRolePill(p.x, labelY, "🎯 被罚者", ROLE_TARGET_COLOR, "rgba(32, 8, 16, 0.92)", "#ff9eb6");
+            }
+          }
         }
       }
       requestAnimationFrame(renderRouletteLoop);
